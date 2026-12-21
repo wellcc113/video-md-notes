@@ -1,0 +1,16 @@
+# Python 快取
+__pycache__/
+*.py[cod]
+*.pyo
+*.pem
+*-private-key.xml
+
+# Native Messaging 個人設定檔（由安裝程式產生）
+vmd-native-host/com.vmd.notes_host.json
+
+# 系統與編輯器暫存檔
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+*.log

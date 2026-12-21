@@ -1,0 +1,1166 @@
+/* ==========================================
+   1. 主筆記面板（支援自由拖曳與八方向邊緣/四角縮放）
+   ========================================== */
+#vmd-panel {
+  position: fixed;
+  top: 72px;
+  right: 24px;
+  width: 420px;
+  height: 500px;
+  min-width: 280px;
+  min-height: 220px;
+  background: #1e1e1e;
+  border: 1px solid #363636;
+  border-radius: 8px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.68);
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+  color: #dadada;
+  transition: opacity 0.15s ease;
+}
+
+#vmd-panel.vmd-hidden {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.vmd-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: #262626;
+  border-bottom: 1px solid #363636;
+  border-radius: 8px 8px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #b4b4bc;
+  user-select: none;
+  cursor: move;
+}
+
+.vmd-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.vmd-btn {
+  background: #333333;
+  color: #dadada;
+  border: 1px solid #444444;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.vmd-btn:hover {
+  background: #454545;
+}
+
+.vmd-btn.vmd-active {
+  background: rgba(167, 139, 250, 0.16);
+  border-color: rgba(167, 139, 250, 0.45);
+  color: #ddd6fe;
+}
+
+/* 八方向縮放熱區 */
+.vmd-resize-handle {
+  position: absolute;
+  z-index: 15;
+}
+
+.vmd-resize-n { top: -3px; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.vmd-resize-s { bottom: -3px; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.vmd-resize-w { left: -3px; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.vmd-resize-e { right: -3px; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+
+.vmd-resize-nw { top: -4px; left: -4px; width: 12px; height: 12px; cursor: nwse-resize; z-index: 16; }
+.vmd-resize-ne { top: -4px; right: -4px; width: 12px; height: 12px; cursor: nesw-resize; z-index: 16; }
+.vmd-resize-sw { bottom: -4px; left: -4px; width: 12px; height: 12px; cursor: nesw-resize; z-index: 16; }
+.vmd-resize-se { bottom: -4px; right: -4px; width: 14px; height: 14px; cursor: nwse-resize; z-index: 16; }
+
+.vmd-resize-se::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.28);
+}
+
+/* ==========================================
+   2. 編輯區與低調迷你左側行號 (1, 2, 3...)
+   ========================================== */
+#vmd-editor {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px 24px 0;
+  margin: 0;
+  overflow-y: auto;
+  outline: none;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, "Microsoft JhengHei", monospace;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #dadada;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  caret-color: #dadada;
+  user-select: text;
+  -webkit-user-select: text;
+  counter-reset: vmd-line-num;
+}
+
+#vmd-editor.vmd-hidden {
+  display: none;
+}
+
+#vmd-editor:empty::after {
+  content: "1";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  width: 22px;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.2);
+  font-size: 10px;
+  line-height: 2.3;
+  pointer-events: none;
+  user-select: none;
+}
+
+#vmd-editor:empty::before {
+  content: attr(data-placeholder);
+  display: block;
+  padding-left: 30px;
+  color: #666666;
+  pointer-events: none;
+}
+
+#vmd-editor::selection,
+#vmd-editor *::selection {
+  background: rgba(167, 139, 250, 0.35);
+}
+
+.vmd-line {
+  position: relative;
+  min-height: 1.7em;
+  padding-left: 30px;
+  counter-increment: vmd-line-num var(--line-span, 1);
+}
+
+.vmd-line::before {
+  content: counter(vmd-line-num);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.2);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 2.3;
+  user-select: none;
+  pointer-events: none;
+}
+
+.vmd-line.vmd-active-line::before {
+  color: rgba(167, 139, 250, 0.55);
+  font-weight: 500;
+}
+
+/* ==========================================
+   3. 系統化「幫助」說明視圖
+   ========================================== */
+#vmd-help-view {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px 22px 16px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #d4d4d8;
+}
+
+#vmd-help-view.vmd-hidden,
+#vmd-settings-view.vmd-hidden {
+  display: none !important;
+}
+
+.vmd-help-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #323236;
+}
+
+.vmd-help-top-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+#vmd-help-close-btn {
+  flex-shrink: 0;
+}
+
+#vmd-help-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 6px 8px;
+  background: rgba(15, 15, 18, 0.72);
+  color: #e4e4e7;
+  border: 1px solid #45454e;
+  border-radius: 5px;
+  font: inherit;
+}
+
+#vmd-help-search::placeholder {
+  color: #85858f;
+}
+
+#vmd-help-search:focus {
+  outline: none;
+  border-color: rgba(167, 139, 250, 0.45);
+}
+
+.vmd-help-section {
+  margin-bottom: 14px;
+  background: #242428;
+  border: 1px solid #323238;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.vmd-help-section h4 {
+  margin: 0 0 8px 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #a78bfa;
+}
+
+.vmd-help-sub {
+  margin: 8px 0 4px 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+.vmd-help-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.vmd-help-table td {
+  padding: 4px 2px;
+  vertical-align: top;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.vmd-help-table tr:last-child td {
+  border-bottom: none;
+}
+
+.vmd-help-table td:first-child {
+  width: 44%;
+  padding-right: 8px;
+  color: #e4e4e7;
+}
+
+.vmd-help-table td:last-child {
+  color: #a1a1aa;
+}
+
+.vmd-kbd {
+  display: inline-block;
+  background: #303036;
+  border: 1px solid #45454e;
+  border-radius: 3px;
+  padding: 0 4px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 10.5px;
+  color: #e4e4e7;
+  line-height: 1.5;
+}
+
+.vmd-help-note {
+  margin: 6px 0 0 0;
+  font-size: 11px;
+  color: #8e8e98;
+}
+
+/* ==========================================
+   4. Obsidian 原生風格懸浮註腳編輯小框 (Ctrl + Q)
+   ========================================== */
+#vmd-footnote-popover {
+  position: fixed;
+  width: 340px;
+  background: #202023;
+  border: 1px solid #38383d;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+  padding: 10px 30px 10px 8px;
+  z-index: 2147483647;
+  display: flex;
+  align-items: flex-start;
+  box-sizing: border-box;
+}
+
+#vmd-footnote-popover.vmd-hidden {
+  display: none;
+}
+
+#vmd-fn-gutter {
+  width: 22px;
+  padding-right: 8px;
+  padding-top: 5px;
+  text-align: right;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.9;
+  color: rgba(167, 139, 250, 0.5);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+#vmd-fn-textarea {
+  flex: 1;
+  min-height: 26px;
+  max-height: 140px;
+  background: #28282c;
+  color: #e4e4e7;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, "Microsoft JhengHei", monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  resize: none;
+  outline: none;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+#vmd-fn-textarea::placeholder {
+  color: #66666e;
+}
+
+#vmd-fn-jump-btn {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: #a1a1aa;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+
+#vmd-fn-jump-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+/* ==========================================
+   5. 影片左上角懸浮倍速標示器
+   ========================================== */
+#vmd-speed-badge {
+  position: fixed;
+  padding: 3px 9px;
+  background: rgba(30, 30, 30, 0.55);
+  color: rgba(255, 255, 255, 0.88);
+  border-radius: 6px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  line-height: 1.3;
+  z-index: 2147483646;
+  pointer-events: none;
+  user-select: none;
+  backdrop-filter: blur(2px);
+  transition: opacity 0.15s ease;
+}
+
+#vmd-speed-badge.vmd-hidden {
+  opacity: 0;
+}
+
+/* ==========================================
+   6. Obsidian Live Preview 語法樣式（含註腳與數學）
+   ========================================== */
+.ob-h1 { font-size: 1.45em; font-weight: 700; color: #ffffff; line-height: 1.4; }
+.ob-h2 { font-size: 1.3em; font-weight: 700; color: #f4f4f5; line-height: 1.45; }
+.ob-h3 { font-size: 1.15em; font-weight: 700; color: #e4e4e7; line-height: 1.5; }
+.ob-h4, .ob-h5, .ob-h6 { font-size: 1.05em; font-weight: 700; color: #d4d4d8; }
+
+.ob-bullet { color: #a78bfa; font-weight: bold; }
+.ob-blockquote {
+  border-left: 2px solid #a78bfa;
+  padding-left: 40px;
+  color: #a1a1aa;
+}
+
+.ob-footnote-ref {
+  color: #a78bfa;
+  font-size: 0.78em;
+  font-weight: 600;
+  vertical-align: super;
+  line-height: 0;
+  padding: 0 2px;
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+.ob-footnote-ref:hover {
+  background: rgba(167, 139, 250, 0.16);
+  text-decoration: underline;
+}
+
+.ob-footnote-def-line {
+  font-size: 0.92em;
+  color: #b4b4bc;
+}
+
+.ob-footnote-def-prefix {
+  color: #a78bfa;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ob-bold { font-weight: 700; color: #ffffff; }
+.ob-italic { font-style: italic; color: #e4e4e7; }
+.ob-strike { text-decoration: line-through; color: #71717a; }
+.ob-highlight { background: rgba(255, 208, 0, 0.25); color: #fef08a; border-radius: 2px; padding: 0 2px; }
+.ob-inline-code {
+  background: #2b2b2b;
+  color: #e06c75;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 0.92em;
+}
+.ob-comment { color: #666666; font-style: italic; }
+
+.ob-codeblock-line {
+  background: #262626;
+  color: #98c379;
+  font-size: 12.5px;
+}
+
+.ob-link-rendered {
+  color: #a78bfa;
+  text-decoration: underline;
+  text-decoration-color: rgba(167, 139, 250, 0.7);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+body.vmd-ctrl-down .ob-link-rendered {
+  cursor: pointer;
+  background: rgba(167, 139, 250, 0.16);
+}
+
+.ob-wikilink-rendered {
+  color: #a78bfa;
+  text-decoration: underline;
+  text-decoration-color: rgba(167, 139, 250, 0.55);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.ob-wikilink-rendered:hover,
+body.vmd-ctrl-down .ob-wikilink-rendered {
+  background: rgba(167, 139, 250, 0.16);
+}
+
+.ob-editing-syntax { color: #666666; }
+.ob-editing-title { color: #a78bfa; }
+
+.ob-math-rendered {
+  font-family: "Cambria Math", "Times New Roman", "STIX Two Math", serif;
+  font-size: 1.08em;
+  color: #e4e4e7;
+  padding: 0 2px;
+  cursor: text;
+}
+
+.ob-math-block-rendered {
+  display: block;
+  text-align: center;
+  font-family: "Cambria Math", "Times New Roman", "STIX Two Math", serif;
+  font-size: 1.18em;
+  color: #e4e4e7;
+  padding: 8px 4px 8px 30px;
+  margin: 2px 0;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 4px;
+  cursor: text;
+}
+
+.ob-math-editing {
+  color: #a78bfa;
+  background: rgba(167, 139, 250, 0.16);
+  border-radius: 3px;
+}
+
+.ob-math-block-editing-line {
+  color: #a78bfa;
+  background: rgba(167, 139, 250, 0.16);
+}
+
+.ob-math-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  font-size: 0.85em;
+  line-height: 1.1;
+  margin: 0 2px;
+}
+.ob-math-frac-num { border-bottom: 1px solid #d4d4d8; padding: 0 2px; }
+.ob-math-frac-den { padding: 0 2px; }
+
+.ob-math-matrix-wrap {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+}
+.ob-math-bracket {
+  font-size: 1.8em;
+  font-weight: 300;
+  line-height: 1;
+  color: #d4d4d8;
+}
+.ob-math-matrix {
+  display: inline-table;
+  border-collapse: collapse;
+  margin: 0 2px;
+}
+.ob-math-matrix td {
+  padding: 1px 6px;
+  text-align: center;
+}
+#vmd-folder-btn.vmd-warn-btn {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #fcd34d;
+}
+
+#vmd-file-status {
+  font-size: 10.5px;
+  color: #8e8e98;
+  min-height: 16px;
+  padding: 0 8px 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#vmd-new-file-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  background: #25242b;
+  border-bottom: 1px solid #383642;
+}
+
+#vmd-new-file-bar.vmd-hidden {
+  display: none !important;
+}
+
+#vmd-new-file-input {
+  flex: 1 1 100%;
+  min-width: 0;
+  background: #1b1a1f;
+  color: #f4f4f5;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-family: "JetBrains Mono", Consolas, "Microsoft JhengHei", monospace;
+  font-size: 11.5px;
+  outline: none;
+}
+/* ==========================================
+   8. 三欄工作區（左右側欄、尋找取代列、Markdown 表格）
+   ========================================== */
+#vmd-workspace {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+#vmd-workspace.vmd-hidden {
+  display: none !important;
+}
+
+#vmd-center-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vmd-sidebar {
+  width: 195px;
+  min-width: 150px;
+  max-width: 260px;
+  background: #18181b;
+  color: #d4d4d8;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.vmd-sidebar.vmd-hidden {
+  display: none !important;
+}
+
+#vmd-left-sidebar {
+  border-right: 1px solid #323236;
+}
+
+#vmd-right-sidebar {
+  border-left: 1px solid #323236;
+}
+
+.vmd-sb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  background: #222226;
+  border-bottom: 1px solid #323236;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #a1a1aa;
+  gap: 4px;
+}
+
+.vmd-sb-file-toolbar {
+  padding: 6px;
+}
+
+.vmd-sb-toggle-all {
+  flex: 0 0 24px;
+  min-width: 24px;
+  padding: 2px;
+  line-height: 1;
+}
+
+.vmd-sb-toggle-all:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.vmd-folder-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+  text-align: left;
+}
+
+.vmd-folder-btn #vmd-sb-folder-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vmd-sb-search {
+  margin: 6px;
+  padding: 4px 7px;
+  background: #121215;
+  border: 1px solid #36363e;
+  border-radius: 4px;
+  color: #e4e4e7;
+  font-size: 11.5px;
+  outline: none;
+}
+
+.vmd-sb-search:focus {
+  border-color: rgba(167, 139, 250, 0.55);
+}
+
+.vmd-sb-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.vmd-sb-folder-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 5px;
+  border-radius: 4px;
+  color: #cbd5e1;
+  cursor: pointer;
+  font-size: 12px;
+  user-select: none;
+}
+
+.vmd-sb-folder-row:hover {
+  background: #27272e;
+}
+
+.vmd-sb-folder-caret {
+  width: 15px;
+  flex: 0 0 15px;
+  color: #8e8e98;
+}
+
+.vmd-sb-folder-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vmd-sb-file-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 2px;
+  border-radius: 4px;
+}
+
+.vmd-sb-file-item {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #cbd5e1;
+  margin-bottom: 2px;
+  font-size: 12px;
+}
+
+.vmd-sb-file-item:hover {
+  background: #27272e;
+}
+
+.vmd-sb-file-item.vmd-active-file {
+  background: rgba(167, 139, 250, 0.18);
+  color: #ede9fe;
+  border-left: 2px solid #a78bfa;
+}
+
+.vmd-file-actions {
+  display: flex;
+  gap: 1px;
+  opacity: 0;
+}
+
+.vmd-sb-file-row:hover .vmd-file-actions,
+.vmd-sb-file-row:focus-within .vmd-file-actions {
+  opacity: 1;
+}
+
+.vmd-file-action {
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: #a1a1aa;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.vmd-file-action:hover {
+  color: #ffffff;
+  background: #3f3f46;
+  border-radius: 3px;
+}
+
+.vmd-file-rename-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 5px;
+  background: #121215;
+  border: 1px solid rgba(167, 139, 250, 0.55);
+  border-radius: 4px;
+  color: #f4f4f5;
+  font: inherit;
+}
+
+.vmd-sb-outline-row {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  margin-bottom: 2px;
+}
+
+.vmd-sb-outline-toggle {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8e8e98;
+  cursor: pointer;
+  font: inherit;
+}
+
+.vmd-sb-outline-toggle:disabled {
+  cursor: default;
+}
+
+.vmd-sb-outline-item {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #cbd5e1;
+  line-height: 1.45;
+  word-break: break-word;
+  margin-bottom: 2px;
+  font-size: 12px;
+}
+
+.vmd-sb-outline-item:hover {
+  background: #27272e;
+  color: #ffffff;
+}
+
+.vmd-sb-empty {
+  padding: 14px 8px;
+  color: #71717a;
+  text-align: center;
+  font-size: 11.5px;
+}
+
+/* 尋找與取代列 (Alt + H) */
+#vmd-replace-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 10px;
+  background: #222227;
+  border-bottom: 1px solid #383842;
+  flex-shrink: 0;
+}
+
+#vmd-replace-bar.vmd-hidden {
+  display: none !important;
+}
+
+.vmd-replace-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vmd-replace-input {
+  flex: 1;
+  min-width: 60px;
+  background: #141418;
+  border: 1px solid #3f3f48;
+  border-radius: 4px;
+  color: #f4f4f5;
+  padding: 3px 7px;
+  font-family: "JetBrains Mono", Consolas, "Microsoft JhengHei", monospace;
+  font-size: 12px;
+  outline: none;
+}
+
+.vmd-replace-input:focus {
+  border-color: rgba(167, 139, 250, 0.55);
+}
+
+#vmd-replace-count {
+  font-size: 11px;
+  color: #a1a1aa;
+  min-width: 46px;
+  text-align: center;
+}
+
+/* Markdown 表格即時渲染 */
+.ob-table-block-rendered {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  padding-right: 12px;
+  cursor: text;
+}
+
+.ob-table-wrap {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ob-md-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #e4e4e7;
+  background: #1a1a1e;
+}
+
+.ob-md-table th,
+.ob-md-table td {
+  border: 1px solid #3a3a44;
+  padding: 6px 10px;
+  vertical-align: top;
+}
+
+.ob-md-table thead th {
+  background: #26262e;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.ob-md-table tbody tr:nth-child(even) {
+  background: #1f1f24;
+}
+
+.ob-md-table tbody tr:hover {
+  background: #282830;
+}
+
+.ob-md-table th,
+.ob-md-table td {
+  position: relative;
+}
+
+.ob-table-cell-content {
+  display: block;
+  min-height: 1.4em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ob-md-table thead th .ob-table-cell-content {
+  padding-right: 16px;
+}
+
+.ob-md-table tbody td:first-child .ob-table-cell-content {
+  padding-left: 16px;
+}
+
+.ob-table-cell-content[contenteditable="true"] {
+  min-width: 24px;
+  outline: none;
+  color: #f4f4f5;
+  caret-color: #c4b5fd;
+}
+
+.ob-md-table .ob-table-cell-active {
+  box-shadow: inset 0 0 0 2px #a78bfa;
+  background: rgba(167, 139, 250, 0.1);
+}
+
+.ob-table-link-rendered {
+  color: #a78bfa;
+  text-decoration: underline;
+  text-decoration-color: rgba(167, 139, 250, 0.7);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+body.vmd-ctrl-down .ob-table-link-rendered {
+  cursor: pointer;
+  background: rgba(167, 139, 250, 0.16);
+}
+
+.ob-table-control,
+.ob-table-quick-add {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid rgba(167, 139, 250, 0.42);
+  border-radius: 4px;
+  background: #292532;
+  color: #c4b5fd;
+  font: 12px/1 sans-serif;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, background 0.12s ease;
+}
+
+.ob-md-table th:hover .ob-table-control,
+.ob-md-table td:hover .ob-table-control,
+.ob-table-block-rendered:focus-within .ob-table-control,
+.ob-table-wrap:hover .ob-table-quick-add {
+  opacity: 1;
+}
+
+.ob-table-control:hover,
+.ob-table-quick-add:hover {
+  background: #51416f;
+  color: #ffffff;
+}
+
+.ob-table-column-control {
+  top: 2px;
+  right: 2px;
+}
+
+.ob-table-row-control {
+  top: 50%;
+  left: 2px;
+  transform: translateY(-50%);
+}
+
+.ob-table-add-column {
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+}
+
+.ob-table-add-row {
+  bottom: 1px;
+  left: 50%;
+  transform: translate(-50%, 50%);
+}
+
+#vmd-table-menu {
+  position: fixed;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  max-height: min(360px, 80vh);
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid #494452;
+  border-radius: 6px;
+  background: #242229;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+}
+
+#vmd-table-menu.vmd-hidden {
+  display: none !important;
+}
+
+#vmd-table-menu button {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #e4e4e7;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#vmd-table-menu button:hover {
+  background: rgba(167, 139, 250, 0.2);
+}
+
+#vmd-wikilink-preview {
+  position: fixed;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 16px);
+  min-width: 260px;
+  border: 1px solid #494452;
+  border-radius: 8px;
+  background: #202023;
+  color: #e4e4e7;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+}
+
+#vmd-wikilink-preview.vmd-hidden {
+  display: none !important;
+}
+
+.vmd-wikilink-preview-header {
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  border-bottom: 1px solid #38383d;
+  color: #c4b5fd;
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#vmd-wikilink-preview-content {
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding: 10px 12px;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.vmd-wikilink-preview-line {
+  min-height: 1.65em;
+}
+
+.vmd-wikilink-preview-heading {
+  margin: 0.6em 0 0.3em;
+  color: #f4f4f5;
+  font-weight: 700;
+}
+
+.vmd-wikilink-preview-message {
+  padding: 12px 4px;
+  color: #fca5a5;
+}
+
+.vmd-wikilink-preview-footer {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 7px 9px;
+  border-top: 1px solid #38383d;
+}

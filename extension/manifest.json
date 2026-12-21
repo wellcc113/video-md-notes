@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyYAXJ6AN7mdtinBzWzIWzeIgSlFRT6Z0XEcv3uUBLqSV5zlbBCJlQxKRk4nxN8qkBs/Z5NemUSpIe/3hrMsaz0u1oOnB+H+wSCDvePhNYMKkC2x+it5+23gU8VFiZmpUO388boldNjpij+apAq4q63r3KSSYAdocR1T9bOG6+Zwbg+c3XUnW8H+Pi7h8UGtfH3008xiVniyrCJqqB1nReiopqqMusnK6/lYfe6fwKU+6r4vVENF7wACvhra99iUgsNbf204oKZ/FIf9ngtMcC+8udiEBgtwkUTJRqIJKzVkYxc8IGiRHcgSkc783i7S9WkzkzEKWJYNkyi49zoysAQIDAQAB",
+  "name": "Video MD Notes & Speed Controller",
+  "version": "5.2",
+  "description": "Obsidian 風格即時渲染影片 Markdown 筆記（Python Native Messaging 本機雙向同步）與懸浮倍速控制工具",
+  "permissions": ["storage", "nativeMessaging"],
+  "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  },
+  "action": {
+    "default_title": "開關 Markdown 筆記面板 (Alt+X)",
+    "default_icon": {
+      "16": "icon.png",
+      "48": "icon.png",
+      "128": "icon.png"
+    }
+  },
+  "commands": {
+    "toggle-vmd-panel": {
+      "suggested_key": { "default": "Alt+X" },
+      "description": "顯示或隱藏 Markdown 筆記面板"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "all_frames": false,
+      "run_at": "document_idle",
+      "css": ["vendor/katex/katex.min.css", "style.css"],
+      "js": ["vendor/katex/katex.min.js"]
+    },
+    {
+      "matches": ["<all_urls>"],
+      "all_frames": true,
+      "match_about_blank": false,
+      "run_at": "document_idle",
+      "js": ["content.js"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "vendor/katex/fonts/*"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
